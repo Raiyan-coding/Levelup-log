@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Learn — Session Cards</title>
+  <style>
+
+
+
+
+
+
+
+
+
+    :root{--bg:#0f1724;--card:#071727;--muted:#94a3b8;--accent:#6ee7b7;--glass:rgba(255,255,255,0.03)}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(180deg,#071426 0%, #071a2b 100%);color:#e6eef6}
+    .wrap{max-width:1100px;margin:28px auto;padding:18px}
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between}
+    h1{margin:0;font-size:20px}
+    .controls{display:flex;gap:8px;align-items:center}
+    button.btn{background:var(--glass);border:1px solid rgba(255,255,255,0.04);padding:8px 12px;border-radius:10px;color:var(--accent);cursor:pointer}
+    button.ghost{background:transparent;color:var(--muted);border:1px dashed rgba(255,255,255,0.03)}
+    .meta{font-size:13px;color:var(--muted)}
+
+    /* carousel */
+    .carousel-wrap{position:relative;margin-top:18px}
+    .carousel{display:flex;gap:16px;overflow-x:auto;padding:18px 8px;scroll-snap-type:x mandatory}
+    .carousel::-webkit-scrollbar{height:10px}
+    .carousel::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.06);border-radius:8px}
+    .card{min-width:320px;max-width:320px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:12px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 6px 18px rgba(2,6,23,0.6);scroll-snap-align:center;transition:transform .18s,box-shadow .18s}
+    .card.current{box-shadow:0 10px 40px rgba(110,231,183,0.12),0 0 24px rgba(110,231,183,0.06);border:1px solid rgba(110,231,183,0.12);transform:translateY(-6px)}
+    .card:hover{transform:translateY(-4px)}
+    .card header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .date{font-weight:700;font-size:14px}
+    .day{font-size:12px;color:var(--muted)}
+    .sessions{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+    .session{background:rgba(255,255,255,0.02);border-radius:8px;padding:8px;border:1px solid rgba(255,255,255,0.02)}
+    .session.readonly{opacity:0.6}
+    .session .top{display:flex;gap:8px;align-items:center}
+    select.subject{padding:6px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:#041822;color:#e6eef6}
+    select.subject:disabled{opacity:0.6}
+    textarea.learn{width:100%;min-height:54px;background:transparent;border:none;color:inherit;margin-top:8px;resize:vertical}
+    textarea.learn[readonly]{background:transparent;color:var(--muted)}
+    .row{display:flex;gap:8px;align-items:center}
+    .tiny{font-size:12px;color:var(--muted)}
+    .actions{display:flex;gap:6px;margin-top:8px}
+    .pill{padding:6px 8px;border-radius:8px;border:none;background:rgba(0,0,0,0.35);color:var(--muted);cursor:pointer}
+    .pill.ghost{background:transparent;border:1px dashed rgba(255,255,255,0.03)}
+    .danger{background:linear-gradient(90deg,#ff6b6b,#ff8a8a);color:#081225}
+    .add-session{display:block;width:100%;padding:8px;border-radius:10px;border:2px dashed rgba(255,255,255,0.03);background:transparent;color:var(--accent);text-align:center;cursor:pointer;margin-top:8px}
+    .nav{position:absolute;left:0;right:0;top:50%;display:flex;justify-content:space-between;transform:translateY(-50%);pointer-events:none}
+    .nav button{pointer-events:all}
+    .badge{background:rgba(255,255,255,0.03);padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.03);color:var(--muted);font-weight:600}
+    footer{margin-top:18px;display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:13px}
+    .small{font-size:12px;color:var(--muted)}
+    .controls .file{display:none}
+
+    /* modal */
+    .modal{position:fixed;left:0;right:0;top:0;bottom:0;background:rgba(2,6,23,0.7);display:flex;align-items:center;justify-content:center}
+    .modal .box{background:var(--card);padding:16px;border-radius:12px;max-width:720px;width:96%;}
+    .modal textarea{width:100%;height:160px;background:#081522;color:#dbeafe;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px}
+    .img-preview{max-width:100%;border-radius:8px;border:1px solid rgba(255,255,255,0.05)}
+
+    @media (max-width:720px){.card{min-width:280px;max-width:280px}.wrap{padding:12px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>LevelUp Log</h1>
+        <div class="meta">Prompted by --- Md Raiyan Islam</div>
+      </div>
+      <div class="controls">
+        <div class="badge" id="currentDayBadge">Loading...</div>
+        <button class="btn" id="addTodayBtn">+ Add Today's Card</button>
+        <button class="btn" id="exportBtn">Export</button>
+        <button class="btn" id="shareBtn">Share (copy image)</button>
+        <label class="btn" title="Import JSON"><input type="file" class="file" id="importFile">Import</label>
+        <button class="ghost" id="clearAllBtn">Clear all</button>
+      </div>
+    </header>
+
+    <div class="carousel-wrap">
+      <div class="nav">
+        <button class="btn" id="prevBtn">◀</button>
+        <button class="btn" id="nextBtn">▶</button>
+      </div>
+      <div class="carousel" id="carousel"></div>
+    </div>
+
+    <footer>
+      <div class="small">Help: To share data with ur friend, just click export or copy image and then share the file or that copied image with ur friend.I recommend to export the data</div>
+      <div class="small">Status: <span id="status">ready</span></div>
+    </footer>
+  </div>
+
+  <!-- share modal (preview & fallback) -->
+  <div id="shareModal" style="display:none;" class="modal">
+    <div class="box">
+      <h3>Share your data (image)</h3>
+      <div class="small">If clipboard image-copying fails (browser permission), use the preview below and download the image.</div>
+      <div style="margin-top:8px" id="sharePreviewWrap"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px">
+        <button class="btn" id="downloadImage">Download image</button>
+        <button class="ghost" id="closeShare">Close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// Single-file learn.html — client-side only. Data saved under localStorage key.
+const STORAGE_KEY = 'learn_cards_v1';
+let cards = []; // {id, dateIso, label, sessions: [{id,subject,text,ts}]} 
+const subjects = ['Math','Higher Math','Physics','Chemistry','Biology','Bangla 1st Paper','Bangla 2nd Paper','English 1st Paper','English 2nd Paper','Bangladesh & Global Studies','ICT','Religion','Other'];
+const carousel = document.getElementById('carousel');
+const currentDayBadge = document.getElementById('currentDayBadge');
+const statusEl = document.getElementById('status');
+
+function uid(prefix='id'){return prefix+Math.random().toString(36).slice(2,9)}
+function todayISO(){const d=new Date();return d.toISOString().slice(0,10)}
+function formatNice(iso){const d=new Date(iso);return d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}
+function dateAddDays(iso, delta){ const d=new Date(iso); d.setDate(d.getDate()+delta); return d.toISOString().slice(0,10); }
+
+function load(){
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if(raw){try{cards = JSON.parse(raw);}catch(e){cards=[];}}
+
+  // ensure some previous demo dates (3 days) and a future upcoming card exist
+  const today = todayISO();
+  const needed = [];
+  for(let i= -3;i<=1;i++){ needed.push(dateAddDays(today,i)); }
+  // merge existing dates and add missing
+  needed.forEach(d=>{ if(!cards.some(c=>c.dateIso===d)){
+    // empty card but with label
+    cards.push({id:uid('card_'),dateIso:d,label:(d===today? 'Today': formatNice(d)),sessions:[]});
+  }});
+
+  // ensure uniqueness and sort ascending (older -> newer)
+  const map = {};
+  cards.forEach(c=>{ map[c.dateIso]=c; });
+  cards = Object.values(map).sort((a,b)=> a.dateIso.localeCompare(b.dateIso));
+
+  save();
+  render();
+
+  // after render, scroll so current day is centered
+  setTimeout(()=>{
+    const idx = cards.findIndex(c=>c.dateIso===today);
+    if(idx>=0) scrollToIndex(idx);
+  },80);
+
+  // if app opened with share data in hash, offer to import
+  if(location.hash && location.hash.startsWith('#data=')){
+    try{
+      const enc = location.hash.slice(6);
+      const json = decodeShareString(enc);
+      if(json && Array.isArray(json)){
+        if(confirm('Import data found in URL hash? Replace existing data?')){ cards = json; save(); render(); alert('Imported from URL hash'); }
+      }
+    }catch(e){console.warn('no import')}
+  }
+}
+
+function save(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(cards));
+  status('saved');
+}
+
+let saveTimer = null;
+function saveDebounced(){
+  status('saving...');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{save();},600);
+}
+
+function status(s){statusEl.textContent = s}
+
+function addTodayCard(){
+  const t = todayISO();
+  if(cards.some(c=>c.dateIso===t)) return; // already exists
+  cards.push({id:uid('card_'),dateIso:t,label:'Today',sessions:[]});
+  // sort
+  cards = cards.sort((a,b)=> a.dateIso.localeCompare(b.dateIso));
+  save(); render();
+  const idx = cards.findIndex(c=>c.dateIso===t); if(idx>=0) scrollToIndex(idx);
+}
+
+function addCardForDate(iso){
+  if(cards.some(c=>c.dateIso===iso)) return;
+  cards.push({id:uid('card_'),dateIso:iso,label:formatNice(iso),sessions:[]});
+  cards = cards.sort((a,b)=> a.dateIso.localeCompare(b.dateIso));
+  save(); render();
+}
+
+function deleteCard(cardId){
+  const today = todayISO();
+  const card = cards.find(c=>c.id===cardId);
+  if(!card) return;
+  if(card.dateIso!==today){ alert('You can only delete the current (today) card.'); return; }
+  if(!confirm('Delete this day card and all sessions?')) return;
+  cards = cards.filter(c=>c.id!==cardId);
+  save(); render();
+}
+
+function addSession(cardId){
+  const today = todayISO();
+  const card = cards.find(c=>c.id===cardId); if(!card) return;
+  if(card.dateIso!==today){ alert('You can only add sessions to the current (today) card.'); return; }
+  if(card.sessions.length>=24){alert('Session limit reached (24)');return}
+  const s={id:uid('s_'),subject:'Other',text:'',ts:Date.now()};
+  card.sessions.push(s);
+  save(); render();
+  // focus the new textarea
+  setTimeout(()=>{ const ta = document.querySelector(`#${s.id} textarea`); if(ta) ta.focus(); },50);
+}
+
+function deleteSession(cardId,sessionId){
+  const today = todayISO();
+  const card = cards.find(c=>c.id===cardId); if(!card) return;
+  if(card.dateIso!==today){ alert('You can only delete sessions from the current (today) card.'); return; }
+  if(!confirm('Delete this session?')) return;
+  card.sessions = card.sessions.filter(s=>s.id!==sessionId);
+  save(); render();
+}
+
+function updateSession(cardId,sessionId,patch){
+  const card = cards.find(c=>c.id===cardId); if(!card) return;
+  const s = card.sessions.find(x=>x.id===sessionId); if(!s) return;
+  Object.assign(s,patch);
+  saveDebounced();
+}
+
+function render(){
+  carousel.innerHTML='';
+  const today = todayISO();
+  cards.forEach((card,idx)=>{
+    const isCurrent = card.dateIso===today;
+    const el = document.createElement('div'); el.className='card'+(isCurrent? ' current':'');
+    // header buttons: only enable add/delete for current card
+    const addBtnHtml = `<button class="pill" data-action="addSession" ${isCurrent? '':'disabled'}>+ Session</button>`;
+    const delCardHtml = `<button class="pill danger" data-action="delCard" ${isCurrent? '':'disabled'}>Delete</button>`;
+    el.innerHTML = `
+      <header>
+        <div>
+          <div class="date">${formatNice(card.dateIso)}</div>
+          <div class="day small">${card.dateIso}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:12px;color:var(--muted)">Card ${idx+1} / ${cards.length}</div>
+          <div style="margin-top:6px;display:flex;gap:6px;justify-content:flex-end">
+            ${addBtnHtml}
+            ${delCardHtml}
+          </div>
+        </div>
+      </header>
+      <div class="sessions" id="sess_${card.id}"></div>
+    `;
+    // attach
+    carousel.appendChild(el);
+
+    const sessionsWrap = el.querySelector(`#sess_${card.id}`);
+    // if no sessions, show hint
+    if(card.sessions.length===0){
+      const hint = document.createElement('div'); hint.className='tiny'; hint.style.opacity='0.6'; hint.textContent = isCurrent ? 'No sessions yet — add using + Session' : 'No sessions (locked day)'; sessionsWrap.appendChild(hint);
+    }
+
+    card.sessions.forEach(s=>{
+      const readonly = !isCurrent;
+      const sEl = document.createElement('div'); sEl.className='session'+(readonly? ' readonly':''); sEl.id = s.id;
+      // show delete only for current
+      const delSessBtn = readonly ? '' : `<button class="pill ghost" data-action="delSession">Delete</button>`;
+      sEl.innerHTML = `
+        <div class="top">
+          <select class="subject" data-action="subject" ${readonly? 'disabled':''}>${subjects.map(sub=>`<option value="${sub}" ${sub===s.subject? 'selected':''}>${sub}</option>`).join('')}</select>
+          <div class="tiny">${new Date(s.ts).toLocaleTimeString()}</div>
+        </div>
+        <textarea class="learn" placeholder="What I learned..." ${readonly? 'readonly':''}>${escapeHtml(s.text)}</textarea>
+        <div class="actions">
+          ${readonly ? '' : `<button class="pill" data-action="save">Save</button>`}
+          ${delSessBtn}
+        </div>
+      `;
+      sessionsWrap.appendChild(sEl);
+
+      // events (only attach interactive handlers if not readonly)
+      if(!readonly){
+        const sel = sEl.querySelector('select.subject');
+        sel.addEventListener('change',e=>{ updateSession(card.id,s.id,{subject:e.target.value}); });
+        const ta = sEl.querySelector('textarea.learn');
+        ta.addEventListener('input',e=>{ updateSession(card.id,s.id,{text:e.target.value,ts:Date.now()}); });
+        const saveBtn = sEl.querySelector('[data-action="save"]');
+        if(saveBtn) saveBtn.addEventListener('click',()=>{ updateSession(card.id,s.id,{ts:Date.now()}); status('saved'); save(); });
+        const delBtn = sEl.querySelector('[data-action="delSession"]');
+        if(delBtn) delBtn.addEventListener('click',()=>{ deleteSession(card.id,s.id); });
+      }
+    });
+
+    // add session / delete card buttons (attach only if current)
+    const addBtn = el.querySelector('[data-action="addSession"]'); if(addBtn) addBtn.addEventListener('click',()=>addSession(card.id));
+    const delCardBtn = el.querySelector('[data-action="delCard"]'); if(delCardBtn) delCardBtn.addEventListener('click',()=>deleteCard(card.id));
+  });
+  // update badge with current day label (center card)
+  currentDayBadge.textContent = today;
+}
+
+function escapeHtml(str){ if(!str) return ''; return (''+str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// navigation
+function scrollToIndex(i){ const cardEl = carousel.children[i]; if(cardEl) cardEl.scrollIntoView({behavior:'smooth',inline:'center'}); }
+
+document.getElementById('addTodayBtn').addEventListener('click',addTodayCard);
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  const data = JSON.stringify(cards, null, 2);
+  const blob = new Blob([data],{type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `learn_cards_${new Date().toISOString().slice(0,10)}.json`; a.click();
+});
+
+// Share: create image of all cards + copy to clipboard (if supported)
+function createShareImage(cardsToRender) {
+  const width = 1200;
+  const lineHeight = 26;
+  const headerHeight = 80;
+  const margin = 20;
+
+  // Build lines from data
+  let lines = [];
+  lines.push(`Learn Cards export — ${new Date().toLocaleString()}`);
+  lines.push('');
+  cardsToRender.forEach(card => {
+    lines.push(`${card.dateIso} — ${card.label}`);
+    if (card.sessions.length === 0) {
+      lines.push('  (no sessions)');
+    }
+    card.sessions.forEach(s => {
+      const text = (s.text || '').replace(/\n/g, ' ');
+      lines.push(`  • [${s.subject}] ${text}`);
+    });
+    lines.push('');
+  });
+
+  // Create canvas with enough height
+  const height = headerHeight + lines.length * lineHeight + 40;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // Background gradient
+  const g = ctx.createLinearGradient(0, 0, 0, height);
+  g.addColorStop(0, '#071426');
+  g.addColorStop(1, '#071a2b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, width, height);
+
+  // Header
+  ctx.fillStyle = '#e6eef6';
+  ctx.font = 'bold 20px Inter, Arial';
+  ctx.fillText('Learn Cards export', margin, 36);
+
+  ctx.font = '12px Inter, Arial';
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText(new Date().toLocaleString(), margin, 56);
+
+  // Body text
+  ctx.font = '14px Inter, Arial';
+  ctx.fillStyle = '#e6eef6';
+  let y = headerHeight;
+
+  const maxWidth = width - margin * 2;
+
+  function drawWrappedText(text, x, y) {
+    const words = text.split(' ');
+    let line = '';
+    for (let i = 0; i < words.length; i++) {
+      const testLine = line + words[i] + ' ';
+      const testWidth = ctx.measureText(testLine).width;
+      if (testWidth > maxWidth && i > 0) {
+        ctx.fillText(line, x, y);
+        line = words[i] + ' ';
+        y += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, x, y);
+    return y + lineHeight;
+  }
+
+  lines.forEach(ln => {
+    y = drawWrappedText(ln, margin, y);
+  });
+
+  return new Promise((res, rej) => {
+    canvas.toBlob(blob => {
+      if (blob) res({ canvas, blob });
+      else rej('blob fail');
+    }, 'image/png');
+  });
+}
+
+async function shareAsImage(){
+  try{
+    const {canvas,blob} = await createShareImage(cards);
+    // try copy to clipboard as image
+    if(navigator.clipboard && window.ClipboardItem){
+      const item = new ClipboardItem({'image/png': blob});
+      await navigator.clipboard.write([item]);
+      alert('Image copied to clipboard. You can now paste it in chat.');
+      return;
+    } else {
+      // fallback: show modal preview + download option
+      showShareModalWithPreview(canvas,blob);
+    }
+  }catch(err){
+    console.error(err);
+    alert('Sharing failed — showing preview instead.');
+    try{ const {canvas,blob} = await createShareImage(cards); showShareModalWithPreview(canvas,blob); }catch(e){alert('Preview generation failed');}
+  }
+}
+
+function showShareModalWithPreview(canvas,blob){
+  const wrap = document.getElementById('sharePreviewWrap'); wrap.innerHTML = '';
+  const img = document.createElement('img'); img.className='img-preview'; img.src = canvas.toDataURL(); wrap.appendChild(img);
+  document.getElementById('shareModal').style.display='flex';
+  const dl = document.getElementById('downloadImage'); dl.onclick = ()=>{ const a = document.createElement('a'); a.href = img.src; a.download = `learn_export_${new Date().toISOString().slice(0,10)}.png`; a.click(); };
+}
+
+document.getElementById('shareBtn').addEventListener('click',()=>{ shareAsImage(); });
+
+document.getElementById('closeShare').addEventListener('click',()=>{ document.getElementById('shareModal').style.display='none'; });
+
+// Import JSON file
+document.getElementById('importFile').addEventListener('change',async (e)=>{
+  const f = e.target.files[0]; if(!f) return; try{ const txt = await f.text(); const arr = JSON.parse(txt); if(Array.isArray(arr)){
+      if(confirm('Replace current data with imported file?')){ cards = arr; save(); render(); alert('Imported'); }
+    } else alert('Invalid format'); }catch(err){alert('Import failed')}
+});
+
+document.getElementById('clearAllBtn').addEventListener('click',()=>{ if(confirm('Clear all saved data?')){ localStorage.removeItem(STORAGE_KEY); cards=[]; load(); } });
+
+document.getElementById('prevBtn').addEventListener('click',()=>{ carousel.scrollBy({left:-360,behavior:'smooth'}); });
+document.getElementById('nextBtn').addEventListener('click',()=>{ carousel.scrollBy({left:360,behavior:'smooth'}); });
+
+// keyboard
+window.addEventListener('keydown',e=>{ if(e.key==='ArrowLeft') carousel.scrollBy({left:-360,behavior:'smooth'}); if(e.key==='ArrowRight') carousel.scrollBy({left:360,behavior:'smooth'}); });
+
+// init
+load();
+</script>
+</body>
+</html>
